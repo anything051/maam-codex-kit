@@ -16,6 +16,8 @@
      如果提示找不到 exe：在该 bat 里改 APP= 那一行，
      路径用 dir "C:\Users\<用户名>\AppData\Local\Diehao" *.exe 查
 
+（路径说明：安装脚本优先用 C:\maam，写不进去会自动退到 %USERPROFILE%\maam）
+
 三、验证
   node ping.mjs
     连上且列出 5 个 muse 页面 = 可以用了

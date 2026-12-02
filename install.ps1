@@ -1,6 +1,8 @@
 # 叠号 codex 工具包一键安装（Windows PowerShell）
 $ErrorActionPreference = 'Stop'
 $dest = 'C:\maam'
+try { New-Item -ItemType Directory -Force -Path $dest -ErrorAction Stop | Out-Null }
+catch { $dest = Join-Path $env:USERPROFILE 'maam'; New-Item -ItemType Directory -Force -Path $dest | Out-Null }
 $url  = 'https://github.com/anything051/maam-codex-kit/releases/latest/download/maam-kit.zip'
 
 Write-Host "==> 下载工具包" -ForegroundColor Cyan
