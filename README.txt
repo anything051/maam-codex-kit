@@ -13,8 +13,9 @@
   1. 先把 5 个账号都点开一次，停在 muse 页面
   2. 设置里关掉「同代理仅保活当前账号」  ← 不关，切号会销毁上一个页面
   3. 双击 start-debug.bat
-     如果提示找不到 exe：在该 bat 里改 APP= 那一行，
-     路径用 dir "C:\Users\<用户名>\AppData\Local\Diehao" *.exe 查
+     （它用 --edge-webview-switches=--remote-debugging-port=9222 启动，
+      这是 Windows 上唯一验证有效的方式；环境变量 WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS 会被吞）
+     如果提示找不到 exe：在该 bat 里改 APP= 那一行
 
 （路径说明：安装脚本优先用 C:\maam，写不进去会自动退到 %USERPROFILE%\maam）
 
