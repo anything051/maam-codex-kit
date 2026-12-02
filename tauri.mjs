@@ -3,13 +3,9 @@
  * tauri.mjs —— 通过 CDP 在叠号主窗口里调用 Tauri 命令
  *
  * 用法:
- *   node tauri.mjs --probe                             看主窗口有没有注入 Tauri API
- *   node tauri.mjs get_manager_state                   读全部状态（含群聊 id、账号列表）
- *   node tauri.mjs send_group_message '{"groupId":"...","content":"提示词"}'
- *
- * 说明: 账号页面跑在独立的 WebView2 环境里，CDP 看不到；
- *       但主窗口（tauri.localhost）能看到，而主窗口能调所有 Rust 命令，
- *       等于拿到了叠号的完整控制台。
+ *   node tauri.mjs --probe
+ *   node tauri.mjs get_manager_state
+ *   node tauri.mjs send_group_message '{"groupId":"...","content":"..."}'
  */
 import { chromium } from 'playwright-core';
 
@@ -20,7 +16,7 @@ const b = await chromium.connectOverCDP(CDP);
 const pages = b.contexts().flatMap(c => c.pages());
 const page = pages.find(p => /tauri\.localhost|^http:\/\/localhost/.test(p.url()));
 if (!page) {
-  console.error('[!] 找不到叠号主窗口。已看到的页面：');
+  console.error('[!] main window not found. pages seen:');
   pages.forEach(p => console.error('    ' + p.url()));
   await b.close();
   process.exit(2);
@@ -28,23 +24,39 @@ if (!page) {
 
 const probe = await page.evaluate(() => {
   const i = window.__TAURI_INTERNALS__;
-  return {
-    internalsType: typeof i,
-    keys: i ? Object.keys(i) : [],
-    hasGlobalTauri: typeof window.__TAURI__ !== 'undefined',
+  const own = i ? Object.getOwnPropertyNames(i) : [];
+  const out = {
     title: document.title,
+    internalsType: typeof i,
+    ownNames: own,
+    invokeType: typeof (i && i.invoke),
+    postMessageType: typeof (i && i.postMessage),
+    transformCallbackType: typeof (i && i.transformCallback),
+    plugins: i && i.plugins ? Object.keys(i.plugins) : [],
+    hasGlobalTauri: typeof window.__TAURI__ !== 'undefined',
+    protoNames: i ? Object.getOwnPropertyNames(Object.getPrototypeOf(i) || {}) : [],
   };
+  return out;
 });
 
 if (!cmd || cmd === '--probe') {
   console.log(JSON.stringify(probe, null, 1));
+  // 自测：能 invoke 就直接读一次状态
+  if (probe.invokeType === 'function') {
+    const t = await page.evaluate(async () => {
+      try {
+        const v = await window.__TAURI_INTERNALS__.invoke('get_manager_state', {});
+        return { ok: true, topKeys: Object.keys(v || {}) };
+      } catch (e) { return { ok: false, error: String(e && e.message || e) }; }
+    });
+    console.log('\nselfTest get_manager_state:', JSON.stringify(t));
+  }
   await b.close();
   process.exit(0);
 }
 
-if (!probe.keys.includes('invoke')) {
-  console.error('[!] 主窗口里没有 __TAURI_INTERNALS__.invoke，无法调用命令');
-  console.error('    probe:', JSON.stringify(probe));
+if (probe.invokeType !== 'function') {
+  console.error('[!] no invoke. probe =', JSON.stringify(probe));
   await b.close();
   process.exit(3);
 }
