@@ -81,7 +81,7 @@ async function findSendButton(page) {
 async function submitOne(page, idx, prompt) {
   const tag = `#${idx}`;
   const input = await findInput(page);
-  if (!input) throw new Error('找不到输入框');
+  if (!input) throw new Error('no input box found');
   await input.loc.click({ timeout: 10000 });
   await input.loc.fill('').catch(() => {});
   await input.loc.fill(prompt);
@@ -89,30 +89,30 @@ async function submitOne(page, idx, prompt) {
   const value = (await input.loc.inputValue().catch(() => null)) ??
     (await input.loc.innerText().catch(() => ''));
   if (!value || !value.includes(prompt.slice(0, 12))) {
-    throw new Error('输入未生效（可能是受控组件没触发事件）');
+    throw new Error('input did not stick (controlled component?)');
   }
 
-  if (dryRun) return `${tag} 已填入（dry，未提交）`;
+  if (dryRun) return `${tag} filled (dry)`;
 
   const btn = await findSendButton(page);
   if (btn) {
     await btn.loc.click({ timeout: 10000 });
-    return `${tag} 已填入并点击「${btn.name || '按钮'}」`;
+    return `${tag} filled + clicked "${btn.name || 'button'}"`;
   }
   await input.loc.press('Enter');
-  return `${tag} 已填入并按 Enter（未找到发送按钮）`;
+  return `${tag} filled + pressed Enter (no send button)`;
 }
 
 async function main() {
   const browser = await chromium.connectOverCDP(CDP);
   const pages = browser.contexts().flatMap(c => c.pages()).filter(p => URL_RE.test(p.url()));
   log(`CDP: ${CDP}`);
-  log(`匹配 ${URL_RE} 的页面: ${pages.length} 个`);
+  log(`pages matching ${URL_RE}: ${pages.length}`);
   pages.forEach((p, i) => log(`  #${i + 1} ${p.url()}`));
 
   if (listOnly || !pages.length) { await browser.close(); process.exit(pages.length ? 0 : 2); }
-  if (!prompt) { console.error('缺少提示词'); await browser.close(); process.exit(1); }
-  if (dryRun) log('--- DRY RUN，只填不提交 ---');
+  if (!prompt) { console.error('[!] empty prompt'); await browser.close(); process.exit(1); }
+  if (dryRun) log('--- DRY RUN: fill only, no submit ---');
 
   const results = await Promise.allSettled(
     pages.map((p, i) => submitOne(p, i + 1, prompt))
@@ -120,13 +120,13 @@ async function main() {
 
   let ok = 0, fail = 0;
   results.forEach((r, i) => {
-    if (r.status === 'fulfilled') { ok++; log(`✅ ${r.value}`); }
-    else { fail++; console.error(`❌ #${i + 1} ${r.reason.message}`); }
+    if (r.status === 'fulfilled') { ok++; log(`[OK] ${r.value}`); }
+    else { fail++; console.error(`[FAIL] #${i + 1} ${r.reason.message}`); }
   });
 
   await browser.close();
-  log(`\n完成: 成功 ${ok} / 失败 ${fail}`);
+  log(`\ndone: ok=${ok} fail=${fail}`);
   process.exit(fail ? 3 : 0);
 }
 
-main().catch(e => { console.error('致命错误:', e.message); process.exit(9); });
+main().catch(e => { console.error('[FATAL]', e.message); process.exit(9); });

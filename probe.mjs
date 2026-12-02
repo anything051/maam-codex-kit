@@ -5,7 +5,7 @@ const OUT = process.argv[2] || 'probe.txt';
 const b = await chromium.connectOverCDP(CDP);
 const RE = new RegExp(process.env.MAAM_URL || 'muse\\.ai', 'i');
 const pages = b.contexts().flatMap(c => c.pages()).filter(p => RE.test(p.url()));
-const lines = [`muse 页面: ${pages.length}`];
+const lines = [`muse pages: ${pages.length}`];
 for (const [i, p] of pages.entries()) {
   const info = await p.evaluate(() => ({
     url: location.href,
@@ -20,5 +20,5 @@ for (const [i, p] of pages.entries()) {
   lines.push(`\n===== #${i + 1} ${info.url} =====`, JSON.stringify(info, null, 1));
 }
 fs.writeFileSync(OUT, lines.join('\n'));
-console.log(`已写入 ${OUT}（${pages.length} 个页面）`);
+console.log(`written ${OUT} (${pages.length} page(s))`);
 await b.close();

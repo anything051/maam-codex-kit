@@ -3,12 +3,12 @@ const CDP = process.env.MAAM_CDP || 'http://127.0.0.1:9222';
 try {
   const b = await chromium.connectOverCDP(CDP);
   const pages = b.contexts().flatMap(c => c.pages());
-  console.log(`✅ 连上 ${CDP}，共 ${pages.length} 个页面`);
+  console.log(`[OK] connected ${CDP}, ${pages.length} page(s)`);
   pages.forEach((p, i) => console.log(`   #${i + 1} ${p.url()}`));
   const muse = pages.filter(p => /muse\.ai/i.test(p.url()));
-  console.log(muse.length ? `\n其中 muse 页面 ${muse.length} 个，可以跑 batch.mjs` : '\n⚠ 没有 muse 页面：先把账号一个个点开');
+  console.log(muse.length ? `\nmuse pages: ${muse.length} -> ready for batch.mjs` : '\n[!] no muse page. Open each account first.');
   await b.close();
 } catch (e) {
-  console.error(`❌ 连不上 ${CDP}\n   ${e.message}\n   检查：叠号是否用 start-debug.bat 启动 / 选错端口 / 防火墙`);
+  console.error(`[FAIL] cannot reach ${CDP}\n   ${e.message}\n   check: started via start-debug.bat / right port / firewall`);
   process.exit(2);
 }
