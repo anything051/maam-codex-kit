@@ -34,7 +34,8 @@ async function sendToMuse(prompt, opts = {}) {
     });
     if (state.__error) throw new Error('读取叠号状态失败: ' + state.__error);
 
-    const gid = opts.groupId || process.env.MAAM_GROUP || state.activeGroupId;
+    const firstGroup = (state.groupChats || [])[0];
+    const gid = opts.groupId || process.env.MAAM_GROUP || state.activeGroupId || (firstGroup && firstGroup.id);
     if (!gid) throw new Error('没有选中的群聊：请在叠号里打开一个群聊');
 
     const group = (state.groupChats || []).find(g => g.id === gid);
@@ -56,7 +57,7 @@ async function sendToMuse(prompt, opts = {}) {
     return {
       group: group.name,
       mode: group.workflowMode,
-      members: (group.memberKeys || []).length,
+      members: (group.memberKeys || group.members || []).length,
       messageCount: res.count,
     };
   });

@@ -41,7 +41,8 @@ if (state.__error) {
   process.exit(3);
 }
 
-const gid = process.env.MAAM_GROUP || state.activeGroupId;
+const firstGroup = (state.groupChats || [])[0];
+const gid = process.env.MAAM_GROUP || state.activeGroupId || (firstGroup && firstGroup.id);
 if (!gid) {
   console.error('[!] 没有 activeGroupId：先在叠号里打开一个群聊');
   await b.close();
@@ -49,7 +50,7 @@ if (!gid) {
 }
 const g = (state.groupChats || []).find(x => x.id === gid);
 console.log(`群聊: ${g ? g.name : '(未知)'}  id=${gid}`);
-if (g) console.log(`模式: ${g.workflowMode}   成员: ${(g.memberKeys || []).length}`);
+if (g) console.log(`模式: ${g.workflowMode}   成员: ${(g.memberKeys || g.members || []).length || '(未报告)'}`);
 
 const res = await page.evaluate(async ([gid, content]) => {
   try {
